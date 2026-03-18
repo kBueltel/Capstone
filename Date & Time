@@ -1,0 +1,173 @@
+package com.example.myapplication
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.*
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                DateTimePickerWithAMPM()
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateTimePickerWithAMPM() {
+    var selectedDateTime by remember { mutableStateOf("") }
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showTimePicker by remember { mutableStateOf(false) }
+
+    val calendar = Calendar.getInstance()
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Button(onClick = { showDatePicker = true }) {
+            Text("Select Date & Time")
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(text = selectedDateTime, style = MaterialTheme.typography.headlineSmall)
+
+
+        if (showDatePicker) {
+            AlertDialog(
+                onDismissRequest = { showDatePicker = false },
+                title = { Text("Select Date") },
+                text = {
+                    Column {
+                        Text(
+                            "Selected: ${calendar.get(Calendar.MONTH) + 1}/" +
+                                    "${calendar.get(Calendar.DAY_OF_MONTH)}/" +
+                                    "${calendar.get(Calendar.YEAR)}"
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("Press OK to confirm this date")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDatePicker = false
+                        showTimePicker = true
+                    }) { Text("OK") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                }
+            )
+        }
+        
+        if (showTimePicker) {
+            var hour by remember { mutableStateOf(calendar.get(Calendar.HOUR)) } // 12-hour
+            var minute by remember { mutableStateOf(calendar.get(Calendar.MINUTE)) }
+            var isAM by remember { mutableStateOf(calendar.get(Calendar.AM_PM) == Calendar.AM) }
+
+            AlertDialog(
+                onDismissRequest = { showTimePicker = false },
+                title = { Text("Select Time") },
+                text = {
+                    Column {
+                        Text("Hour: $hour")
+                        Text("Minute: $minute")
+                        Text("AM/PM: ${if (isAM) "AM" else "PM"}")
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("For demo: adjust values and press OK")
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val hour24 = if (isAM) hour % 12 else (hour % 12) + 12
+                        calendar.set(Calendar.HOUR_OF_DAY, hour24)
+                        calendar.set(Calendar.MINUTE, minute)
+
+                        val sdf = SimpleDateFormat("MM/dd/yyyy hh:mm a", Locale.getDefault())
+                        selectedDateTime = sdf.format(calendar.time)
+                        showTimePicker = false
+                    }) { Text("OK") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showTimePicker = false }) { Text("Cancel") }
+                }
+            )
+        }
+    }
+}
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "com.example.myapplication"
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
+
+    defaultConfig {
+        applicationId = "com.example.myapplication"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    implementation("androidx.activity:activity-compose:1.8.2")
+    implementation("androidx.compose.material3:material3:1.2.0")
+    implementation("com.google.android.material:material:1.11.0")
+}
+
